@@ -6,7 +6,6 @@ import {
   ChevronRight,
   Clock,
   Globe2,
-  ShieldCheck,
   Star,
   Tv,
 } from "lucide-react";
@@ -119,22 +118,6 @@ export default async function WatchPage({
                 {item.genreNames[idx] || gId}
               </Link>
             ))}
-          </div>
-
-          {/* Module Isolation Confirmation Note */}
-          <div className="mt-6 flex items-start gap-3 rounded-2xl border border-emerald-500/25 bg-emerald-950/20 p-4 text-xs text-zinc-300">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-            <div>
-              <p className="font-bold text-emerald-300">
-                To‘g‘ri katalog bog‘lanishi tasdiqlangan
-              </p>
-              <p className="mt-0.5 text-zinc-400">
-                Ushbu element <code className="text-zinc-200">module={item.module}</code>{" "}
-                (<code className="text-zinc-200">module_id={item.moduleId}</code>) va{" "}
-                <code className="text-zinc-200">content_type={item.contentType}</code> sifatida
-                qayd etilgan. Boshqa bo‘limlar filtriga sizib o‘tmaydi.
-              </p>
-            </div>
           </div>
         </div>
 

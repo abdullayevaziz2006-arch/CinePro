@@ -11,7 +11,6 @@ import {
   LogIn,
   LogOut,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
   UserPlus,
   X,
@@ -180,18 +179,6 @@ export function Navbar({
           >
             <Bookmark className="h-4 w-4" />
             <span className="hidden lg:inline">Mening</span>
-          </Link>
-
-          <Link
-            href="/audit"
-            className={`hidden md:flex h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition ${
-              pathname === "/audit"
-                ? "border-emerald-500/60 bg-emerald-500/15 text-emerald-300"
-                : "border-zinc-800 bg-zinc-900/70 text-zinc-300 hover:border-emerald-500/40 hover:text-emerald-300"
-            }`}
-          >
-            <ShieldCheck className="h-4 w-4" />
-            <span className="hidden lg:inline">Audit</span>
           </Link>
 
           <span

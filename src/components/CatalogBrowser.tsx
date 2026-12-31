@@ -2,17 +2,12 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import {
-  Activity,
   Check,
-  CheckCircle2,
   ChevronDown,
   RotateCcw,
   Search,
-  ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   X,
 } from "lucide-react";
 import { MODULES, PROVIDERS, getModuleConfig } from "@/data/catalog";
@@ -40,7 +35,6 @@ export function CatalogBrowser({
   const [activeModule, setActiveModule] = useState<ModuleSlug>(initialModule);
   const [data, setData] = useState<CatalogApiResponse>(initialData);
   const [loading, setLoading] = useState(false);
-  const [showDiagnostics, setShowDiagnostics] = useState(true);
 
   // Filter state initialized from URL searchParams
   const [providers, setProviders] = useState<ProviderSlug[]>(() => {
@@ -254,19 +248,6 @@ export function CatalogBrowser({
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowDiagnostics((v) => !v)}
-            className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-semibold transition ${
-              showDiagnostics
-                ? "border-emerald-500/50 bg-emerald-500/15 text-emerald-300"
-                : "border-zinc-800 bg-zinc-900 text-zinc-300 hover:border-zinc-700"
-            }`}
-          >
-            <Activity className="h-3.5 w-3.5" />
-            API Diagnostika
-          </button>
-
           <button
             type="button"
             onClick={handleReset}
@@ -604,60 +585,6 @@ export function CatalogBrowser({
           </div>
         </div>
       </div>
-
-      {/* Live API & Strict Module Isolation Diagnostics Panel */}
-      {showDiagnostics && (
-        <div className="mt-4 rounded-2xl border border-emerald-500/25 bg-emerald-950/20 p-3.5 text-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 font-bold text-emerald-300">
-              <ShieldCheck className="h-4 w-4 shrink-0" />
-              <span>Qat’iy Modul Izolyatsiyasi faol (Strict Backend Filter)</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-zinc-400">
-              <span className="rounded bg-zinc-900 px-2 py-0.5 text-zinc-200">
-                GET {data.meta.apiUrl}
-              </span>
-              <span className="rounded bg-zinc-900 px-2 py-0.5 text-emerald-300">
-                module_id={data.meta.moduleId}
-              </span>
-              <span className="rounded bg-zinc-900 px-2 py-0.5 text-yellow-300">
-                {data.meta.queryMs} ms
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-zinc-300">
-            <div className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-              {activeModule === "all" ? (
-                <span>
-                  <strong>Hammasi</strong> bo‘limida barcha modullar birga ko‘rsatilmoqda ({data.total} ta natija).
-                  <strong className="text-yellow-300"> Filmlar</strong> tugmasini bosing — konsert va Uz Video darhol yo‘qoladi.
-                </span>
-              ) : (
-                <span>
-                  <strong>{activeModuleCfg.labelUz}</strong> (module_id={data.meta.moduleId}) faqat{" "}
-                  <code className="rounded bg-zinc-900 px-1 text-emerald-300">
-                    {activeModuleCfg.allowedContentTypes.join(", ")}
-                  </code>{" "}
-                  kontentini qaytardi. Bloklangan boshqa turlar:{" "}
-                  <code className="rounded bg-zinc-900 px-1 text-zinc-400">
-                    {data.meta.excludedLeakedTypes.join(", ")}
-                  </code>{" "}
-                  (0 ta begona kontent aralashdi).
-                </span>
-              )}
-            </div>
-            <Link
-              href="/audit"
-              className="inline-flex items-center gap-1 font-semibold text-yellow-400 hover:underline"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              Cinerama bilan taqqoslash →
-            </Link>
-          </div>
-        </div>
-      )}
 
       {/* Results Header */}
       <div className="mt-5 flex items-center justify-between">

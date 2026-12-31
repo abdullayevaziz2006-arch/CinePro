@@ -78,9 +78,6 @@ export function SiteChrome({
             <Link href="/login" className="hover:text-yellow-400">
               Kirish
             </Link>
-            <Link href="/audit" className="text-emerald-400 hover:underline">
-              Texnik Audit
-            </Link>
           </div>
         </div>
       </footer>

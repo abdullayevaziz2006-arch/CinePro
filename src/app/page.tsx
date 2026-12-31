@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, SlidersHorizontal } from "lucide-react";
 import { MODULES } from "@/data/catalog";
 import { getAllCatalogItems } from "@/lib/filter-engine";
 import { HeroCarousel } from "@/components/HeroCarousel";
@@ -23,7 +23,7 @@ export default async function HomePage() {
     {
       module: "movies",
       title: "Trenddagi Filmlar",
-      subtitle: "Faqat badiiy filmlar — konsertlar va Uz Video aralashmaydi",
+      subtitle: "Jahon va o‘zbek badiiy filmlari yuqori sifatda",
     },
     {
       module: "series",
@@ -32,8 +32,8 @@ export default async function HomePage() {
     },
     {
       module: "concerts",
-      title: "O‘zbek Konsertlari (Alohida modul)",
-      subtitle: "RizaNova konsert dasturlari — Filmlardan qat’iy ajratilgan",
+      title: "O‘zbek Konsertlari",
+      subtitle: "Jonli ijro va katta sahna konsert dasturlari",
     },
     {
       module: "cartoons",
@@ -81,14 +81,7 @@ export default async function HomePage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-yellow-400/30 bg-yellow-400/10 px-3.5 py-1.5 text-xs font-bold text-yellow-300 transition hover:bg-yellow-400/20"
           >
             <SlidersHorizontal className="h-3.5 w-3.5" />
-            Filtrni sinab ko‘rish
-          </Link>
-          <Link
-            href="/audit"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/20"
-          >
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Cinerama Audit
+            Barcha filtrlar
           </Link>
         </div>
       </section>
