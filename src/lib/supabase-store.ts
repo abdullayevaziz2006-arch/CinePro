@@ -38,12 +38,17 @@ export function isSupabaseConfigured(): boolean {
 
 function getHeaders(extra: Record<string, string> = {}): Record<string, string> {
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY!.trim();
-  return {
+  const headers: Record<string, string> = {
     apikey: key,
-    Authorization: `Bearer ${key}`,
     "Content-Type": "application/json",
     ...extra,
   };
+  // Legacy JWT service_role keys start with "eyJ" and use Bearer auth;
+  // Modern Supabase Secret keys ("sb_secret_...") authenticate via apikey header alone.
+  if (key.startsWith("eyJ")) {
+    headers.Authorization = `Bearer ${key}`;
+  }
+  return headers;
 }
 
 function restUrl(table: string, query = ""): string {
@@ -112,14 +117,17 @@ export async function sbUploadToStorage(
   const uploadUrl = `${base}/storage/v1/object/cinepro-media/${objectPath}`;
 
   try {
+    const uploadHeaders: Record<string, string> = {
+      apikey: key,
+      "Content-Type": contentType || "application/octet-stream",
+      "x-upsert": "true",
+    };
+    if (key.startsWith("eyJ")) {
+      uploadHeaders.Authorization = `Bearer ${key}`;
+    }
     const res = await fetch(uploadUrl, {
       method: "POST",
-      headers: {
-        apikey: key,
-        Authorization: `Bearer ${key}`,
-        "Content-Type": contentType || "application/octet-stream",
-        "x-upsert": "true",
-      },
+      headers: uploadHeaders,
       body: new Uint8Array(buffer),
       cache: "no-store",
     });
