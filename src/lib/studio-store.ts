@@ -11,6 +11,19 @@ import {
   StudioRole,
   StudioUser,
 } from "@/types/admin";
+import {
+  SupabaseRoleRow,
+  SupabaseUserRow,
+  SupabaseViewerRow,
+  isSupabaseConfigured,
+  mapItemsFromDb,
+  mapOverridesFromDb,
+  mapRolesFromDb,
+  mapUsersFromDb,
+  sbDeleteNotIn,
+  sbSelect,
+  sbUpsert,
+} from "@/lib/supabase-store";
 
 export interface ViewerUser {
   id: string;
@@ -29,7 +42,7 @@ export interface SafeViewerUser {
   createdAt: string;
 }
 
-interface StudioStoreData {
+export interface StudioStoreData {
   roles: StudioRole[];
   users: StudioUser[];
   viewers: ViewerUser[];
@@ -49,6 +62,7 @@ const STORE_PATH = path.join(DATA_DIR, "studio-store.json");
 
 const globalForStore = globalThis as unknown as {
   __cineproStudioStore?: StudioStoreData;
+  __cineproDbCacheAt?: number;
 };
 
 export function hashPassword(password: string): string {
@@ -151,7 +165,7 @@ function createInitialStore(): StudioStoreData {
   };
 }
 
-export function readStore(): StudioStoreData {
+export function readStoreLocal(): StudioStoreData {
   try {
     if (fs.existsSync(STORE_PATH)) {
       const raw = fs.readFileSync(STORE_PATH, "utf8");
@@ -179,7 +193,7 @@ export function readStore(): StudioStoreData {
       fs.mkdirSync(DATA_DIR, { recursive: true });
       fs.writeFileSync(STORE_PATH, JSON.stringify(initial, null, 2), "utf8");
     } catch {
-      // Serverless /tmp write best-effort; memory mirror keeps app working
+      // Serverless /tmp write best-effort
     }
     return initial;
   } catch {
@@ -190,7 +204,7 @@ export function readStore(): StudioStoreData {
   }
 }
 
-export function writeStore(data: StudioStoreData): void {
+export function writeStoreLocal(data: StudioStoreData): void {
   globalForStore.__cineproStudioStore = data;
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -198,6 +212,154 @@ export function writeStore(data: StudioStoreData): void {
   } catch {
     // Keep in-memory state if filesystem is read-only
   }
+}
+
+/**
+ * Permanent Cloud Database (Supabase PostgreSQL) read with automatic first-run seeding
+ * and seamless local JSON fallback when Supabase env vars are not set.
+ */
+export async function readStoreAsync(forceFresh = false): Promise<StudioStoreData> {
+  if (!isSupabaseConfigured()) {
+    return readStoreLocal();
+  }
+
+  // Short 3-second in-instance cache to keep parallel RSC renders snappy
+  if (
+    !forceFresh &&
+    globalForStore.__cineproStudioStore &&
+    globalForStore.__cineproDbCacheAt &&
+    Date.now() - globalForStore.__cineproDbCacheAt < 3000
+  ) {
+    return globalForStore.__cineproStudioStore;
+  }
+
+  const [rolesRows, usersRows, viewersRows, itemsRows, overridesRows, deletedRows] =
+    await Promise.all([
+      sbSelect<SupabaseRoleRow>("studio_roles", "select=*&order=created_at.asc"),
+      sbSelect<SupabaseUserRow>("studio_users", "select=*&order=created_at.asc"),
+      sbSelect<SupabaseViewerRow>("viewer_users", "select=*&order=created_at.desc"),
+      sbSelect<{ id: string; data: CatalogItem }>(
+        "studio_items",
+        "select=id,data&order=created_at.desc"
+      ),
+      sbSelect<{ id: string; data: ItemMediaOverride }>(
+        "studio_overrides",
+        "select=id,data"
+      ),
+      sbSelect<{ id: string }>("studio_deleted", "select=id"),
+    ]);
+
+  // If Supabase tables are unreachable (e.g., schema not run yet), fall back safely
+  if (rolesRows === null || usersRows === null) {
+    return readStoreLocal();
+  }
+
+  // First-run auto-seed into empty Supabase database!
+  if (rolesRows.length === 0 && usersRows.length === 0) {
+    const initial = createInitialStore();
+    await writeStoreAsync(initial);
+    return initial;
+  }
+
+  const loaded: StudioStoreData = {
+    roles: mapRolesFromDb(rolesRows),
+    users: mapUsersFromDb(usersRows),
+    viewers: (viewersRows || []).map((v) => ({
+      id: v.id,
+      fullName: v.full_name,
+      email: v.email,
+      passwordHash: v.password_hash,
+      plan: v.plan,
+      createdAt: v.created_at,
+    })),
+    customItems: mapItemsFromDb(itemsRows || []),
+    overrides: mapOverridesFromDb(overridesRows || []),
+    deletedIds: (deletedRows || []).map((d) => d.id),
+  };
+
+  globalForStore.__cineproStudioStore = loaded;
+  globalForStore.__cineproDbCacheAt = Date.now();
+  return loaded;
+}
+
+export async function writeStoreAsync(data: StudioStoreData): Promise<void> {
+  writeStoreLocal(data);
+  globalForStore.__cineproDbCacheAt = Date.now();
+
+  if (!isSupabaseConfigured()) return;
+
+  // 1. Sync roles first (studio_users references role_id)
+  await sbUpsert(
+    "studio_roles",
+    data.roles.map((r) => ({
+      id: r.id,
+      name: r.name,
+      description: r.description,
+      color: r.color,
+      permissions: r.permissions,
+      is_system: Boolean(r.isSystem),
+    }))
+  );
+
+  // 2. Sync users, viewers, items, overrides, deletedIds in parallel
+  await Promise.all([
+    sbUpsert(
+      "studio_users",
+      data.users.map((u) => ({
+        id: u.id,
+        full_name: u.fullName,
+        username: u.username,
+        password_hash: u.passwordHash,
+        role_id: u.roleId,
+        active: u.active,
+        created_at: u.createdAt,
+      }))
+    ),
+    sbUpsert(
+      "viewer_users",
+      data.viewers.map((v) => ({
+        id: v.id,
+        full_name: v.fullName,
+        email: v.email,
+        password_hash: v.passwordHash,
+        plan: v.plan,
+        created_at: v.createdAt,
+      }))
+    ),
+    sbUpsert(
+      "studio_items",
+      data.customItems.map((item) => ({
+        id: item.id,
+        module: item.module,
+        module_id: item.moduleId,
+        title: item.title,
+        year: item.year,
+        data: item,
+        updated_at: new Date().toISOString(),
+      }))
+    ),
+    sbUpsert(
+      "studio_overrides",
+      Object.values(data.overrides).map((ov) => ({
+        id: ov.id,
+        data: ov,
+        updated_at: ov.updatedAt || new Date().toISOString(),
+      }))
+    ),
+    sbUpsert(
+      "studio_deleted",
+      data.deletedIds.map((id) => ({ id }))
+    ),
+  ]);
+
+  // 3. Remove deleted rows from tables so deletions persist cleanly
+  await Promise.all([
+    sbDeleteNotIn("studio_users", data.users.map((u) => u.id)),
+    sbDeleteNotIn("studio_items", data.customItems.map((i) => i.id)),
+    sbDeleteNotIn("studio_overrides", Object.keys(data.overrides)),
+    sbDeleteNotIn("studio_deleted", data.deletedIds),
+  ]);
+  await sbDeleteNotIn("studio_roles", data.roles.map((r) => r.id));
 }
 
 export function toSafeUser(user: StudioUser, roles: StudioRole[]): SafeStudioUser {

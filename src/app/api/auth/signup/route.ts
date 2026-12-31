@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { hashPassword, readStore, writeStore } from "@/lib/studio-store";
+import {
+  hashPassword,
+  readStoreAsync,
+  writeStoreAsync,
+} from "@/lib/studio-store";
 import {
   VIEWER_COOKIE,
   createViewerToken,
@@ -36,7 +40,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   if (store.viewers.some((v) => v.email.toLowerCase() === email)) {
     return NextResponse.json(
       { error: "Bu email bilan akkaunt allaqachon ro‘yxatdan o‘tgan" },
@@ -54,7 +58,7 @@ export async function POST(request: NextRequest) {
   };
 
   store.viewers.push(newViewer);
-  writeStore(store);
+  await writeStoreAsync(store);
 
   const token = createViewerToken(newViewer.id);
   const res = NextResponse.json(

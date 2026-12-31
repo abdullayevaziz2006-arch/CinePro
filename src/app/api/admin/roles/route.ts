@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdminUser } from "@/lib/admin-auth";
-import { hasPermission, readStore, writeStore } from "@/lib/studio-store";
+import {
+  hasPermission,
+  readStoreAsync,
+  writeStoreAsync,
+} from "@/lib/studio-store";
 import { ALL_PERMISSIONS, PermissionKey, StudioRole } from "@/types/admin";
 
 const VALID_PERMS = new Set<PermissionKey>(ALL_PERMISSIONS.map((p) => p.key));
@@ -10,7 +14,7 @@ export async function GET() {
   if (!user) {
     return NextResponse.json({ error: "Kirish talab qilinadi" }, { status: 401 });
   }
-  const store = readStore();
+  const store = await readStoreAsync(true);
   return NextResponse.json({ roles: store.roles });
 }
 
@@ -46,7 +50,7 @@ export async function POST(request: NextRequest) {
     perms.unshift("content.view");
   }
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   const newRole: StudioRole = {
     id: `role-${Date.now()}`,
     name,
@@ -56,7 +60,7 @@ export async function POST(request: NextRequest) {
   };
 
   store.roles.push(newRole);
-  writeStore(store);
+  await writeStoreAsync(store);
 
   return NextResponse.json({ role: newRole, roles: store.roles }, { status: 201 });
 }
@@ -75,7 +79,7 @@ export async function PATCH(request: NextRequest) {
     permissions?: PermissionKey[];
   };
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   const role = store.roles.find((r) => r.id === body.id);
   if (!role) {
     return NextResponse.json({ error: "Rol topilmadi" }, { status: 404 });
@@ -98,7 +102,7 @@ export async function PATCH(request: NextRequest) {
     role.permissions = perms;
   }
 
-  writeStore(store);
+  await writeStoreAsync(store);
   return NextResponse.json({ role, roles: store.roles });
 }
 
@@ -109,7 +113,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   const id = request.nextUrl.searchParams.get("id");
-  const store = readStore();
+  const store = await readStoreAsync(true);
   const role = store.roles.find((r) => r.id === id);
   if (!role) {
     return NextResponse.json({ error: "Rol topilmadi" }, { status: 404 });
@@ -130,6 +134,6 @@ export async function DELETE(request: NextRequest) {
   }
 
   store.roles = store.roles.filter((r) => r.id !== id);
-  writeStore(store);
+  await writeStoreAsync(store);
   return NextResponse.json({ roles: store.roles });
 }

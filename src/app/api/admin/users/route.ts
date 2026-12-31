@@ -3,9 +3,9 @@ import { getCurrentAdminUser } from "@/lib/admin-auth";
 import {
   hasPermission,
   hashPassword,
-  readStore,
+  readStoreAsync,
   toSafeUser,
-  writeStore,
+  writeStoreAsync,
 } from "@/lib/studio-store";
 import { StudioUser } from "@/types/admin";
 
@@ -14,7 +14,7 @@ export async function GET() {
   if (!hasPermission(user, "users.manage")) {
     return NextResponse.json({ error: "Ruxsat yo‘q" }, { status: 403 });
   }
-  const store = readStore();
+  const store = await readStoreAsync(true);
   return NextResponse.json({
     users: store.users.map((u) => toSafeUser(u, store.roles)),
   });
@@ -45,7 +45,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   if (!store.roles.some((r) => r.id === roleId)) {
     return NextResponse.json({ error: "Tanlangan rol topilmadi" }, { status: 400 });
   }
@@ -67,7 +67,7 @@ export async function POST(request: NextRequest) {
   };
 
   store.users.push(newUser);
-  writeStore(store);
+  await writeStoreAsync(store);
 
   return NextResponse.json(
     {
@@ -91,7 +91,7 @@ export async function PATCH(request: NextRequest) {
     newPassword?: string;
   };
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   const target = store.users.find((u) => u.id === body.id);
   if (!target) {
     return NextResponse.json({ error: "Xodim topilmadi" }, { status: 404 });
@@ -121,7 +121,7 @@ export async function PATCH(request: NextRequest) {
     target.passwordHash = hashPassword(body.newPassword);
   }
 
-  writeStore(store);
+  await writeStoreAsync(store);
   return NextResponse.json({
     users: store.users.map((u) => toSafeUser(u, store.roles)),
   });
@@ -141,9 +141,9 @@ export async function DELETE(request: NextRequest) {
     );
   }
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   store.users = store.users.filter((u) => u.id !== id);
-  writeStore(store);
+  await writeStoreAsync(store);
   return NextResponse.json({
     users: store.users.map((u) => toSafeUser(u, store.roles)),
   });

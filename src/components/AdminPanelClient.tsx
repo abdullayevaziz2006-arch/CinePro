@@ -47,8 +47,10 @@ const ROLE_COLORS = [
 
 export function AdminPanelClient({
   initialUser,
+  dbConnected,
 }: {
   initialUser: SafeStudioUser | null;
+  dbConnected: boolean;
 }) {
   const [user, setUser] = useState<SafeStudioUser | null>(initialUser);
   const [tab, setTab] = useState<AdminTab>("content");
@@ -324,6 +326,17 @@ export function AdminPanelClient({
                 style={{ backgroundColor: user.roleColor }}
               >
                 {user.roleName}
+              </span>
+              <span
+                className={`rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${
+                  dbConnected
+                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300"
+                    : "border-amber-500/40 bg-amber-500/10 text-amber-300"
+                }`}
+              >
+                {dbConnected
+                  ? "Supabase PostgreSQL ✓ (Doimiy baza)"
+                  : "Lokal rejim (Supabase kaliti kutilmoqda)"}
               </span>
             </div>
             <p className="mt-0.5 text-xs text-zinc-400">
@@ -1452,13 +1465,13 @@ function CreateContentModal({
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-zinc-300">
-                  YouTube Treyler ID (ixtiyoriy)
+                  YouTube havola yoki ID (ixtiyoriy)
                 </label>
                 <input
                   type="text"
                   value={youtubeTrailerKey}
                   onChange={(e) => setYoutubeTrailerKey(e.target.value)}
-                  placeholder="Masalan: Way9Dexny3w"
+                  placeholder="https://youtu.be/... yoki ID"
                   className="h-9 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-white"
                 />
               </div>
@@ -1619,13 +1632,13 @@ function MediaUploadModal({
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-zinc-300">
-                YouTube Treyler ID (ixtiyoriy)
+                YouTube havola yoki ID (ixtiyoriy)
               </label>
               <input
                 type="text"
                 value={trailer}
                 onChange={(e) => setTrailer(e.target.value)}
-                placeholder="Masalan: Way9Dexny3w"
+                placeholder="https://youtu.be/... yoki ID"
                 className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-950 px-3 text-xs text-white"
               />
             </div>

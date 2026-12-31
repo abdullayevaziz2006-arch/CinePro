@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { readStore, toSafeUser } from "@/lib/studio-store";
+import { readStoreAsync, toSafeUser } from "@/lib/studio-store";
 import { SafeStudioUser } from "@/types/admin";
 
 export const SESSION_COOKIE = "cinepro_admin_session";
@@ -51,7 +51,7 @@ export async function getCurrentAdminUser(): Promise<SafeStudioUser | null> {
   if (!token) return null;
   const uid = verifySessionToken(token);
   if (!uid) return null;
-  const store = readStore();
+  const store = await readStoreAsync();
   const user = store.users.find((u) => u.id === uid && u.active);
   if (!user) return null;
   return toSafeUser(user, store.roles);

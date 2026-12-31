@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { cookies } from "next/headers";
-import { SafeViewerUser, ViewerUser, readStore } from "@/lib/studio-store";
+import { SafeViewerUser, ViewerUser, readStoreAsync } from "@/lib/studio-store";
 
 export const VIEWER_COOKIE = "cinepro_viewer_session";
 
@@ -60,7 +60,7 @@ export async function getCurrentViewer(): Promise<SafeViewerUser | null> {
   if (!token) return null;
   const vid = verifyViewerToken(token);
   if (!vid) return null;
-  const store = readStore();
+  const store = await readStoreAsync();
   const found = store.viewers.find((v) => v.id === vid);
   return found ? toSafeViewer(found) : null;
 }

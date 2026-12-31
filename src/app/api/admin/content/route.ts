@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentAdminUser } from "@/lib/admin-auth";
-import { hasPermission, readStore, writeStore } from "@/lib/studio-store";
+import {
+  hasPermission,
+  readStoreAsync,
+  writeStoreAsync,
+} from "@/lib/studio-store";
 import { getAllCatalogItems } from "@/lib/filter-engine";
 import {
   GENRES,
@@ -13,6 +17,16 @@ import {
   ProviderSlug,
   VideoQuality,
 } from "@/types/catalog";
+
+function parseYoutubeId(input?: string): string | undefined {
+  const raw = (input || "").trim();
+  if (!raw) return undefined;
+  const m = raw.match(
+    /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+  );
+  if (m) return m[1];
+  return raw;
+}
 
 export async function GET() {
   const user = await getCurrentAdminUser();
@@ -126,15 +140,15 @@ export async function POST(request: NextRequest) {
       body.posterUrl?.trim() ||
       `/api/poster/${id}?variant=backdrop&title=${encodeURIComponent(title)}`,
     hlsUrl: body.hlsUrl?.trim() || STREAM_BIG_BUCK_BUNNY,
-    youtubeTrailerKey: body.youtubeTrailerKey?.trim() || undefined,
+    youtubeTrailerKey: parseYoutubeId(body.youtubeTrailerKey),
     accentColor: "#eab308",
     featured: false,
     popularity: 96,
   };
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   store.customItems.unshift(newItem);
-  writeStore(store);
+  await writeStoreAsync(store);
 
   return NextResponse.json({ item: newItem }, { status: 201 });
 }
@@ -186,7 +200,7 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   const prev = store.overrides[id] || { id, updatedAt: new Date().toISOString() };
   const next = {
     ...prev,
@@ -204,7 +218,7 @@ export async function PATCH(request: NextRequest) {
       ? { hlsUrl: body.hlsUrl.trim() }
       : {}),
     ...(wantsVideo && body.youtubeTrailerKey !== undefined
-      ? { youtubeTrailerKey: body.youtubeTrailerKey.trim() }
+      ? { youtubeTrailerKey: parseYoutubeId(body.youtubeTrailerKey) || "" }
       : {}),
     updatedBy: `${user.fullName} (${user.roleName})`,
     updatedAt: new Date().toISOString(),
@@ -229,7 +243,7 @@ export async function PATCH(request: NextRequest) {
     };
   }
 
-  writeStore(store);
+  await writeStoreAsync(store);
   return NextResponse.json({ ok: true, override: next });
 }
 
@@ -247,13 +261,13 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: "ID kerak" }, { status: 400 });
   }
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   store.customItems = store.customItems.filter((c) => c.id !== id);
   delete store.overrides[id];
   if (!store.deletedIds.includes(id)) {
     store.deletedIds.push(id);
   }
-  writeStore(store);
+  await writeStoreAsync(store);
 
   return NextResponse.json({ ok: true });
 }

@@ -4,7 +4,7 @@ import {
   createSessionToken,
   getCurrentAdminUser,
 } from "@/lib/admin-auth";
-import { readStore, toSafeUser, verifyPassword } from "@/lib/studio-store";
+import { readStoreAsync, toSafeUser, verifyPassword } from "@/lib/studio-store";
 
 export async function GET() {
   const user = await getCurrentAdminUser();
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   const found = store.users.find(
     (u) => u.username.toLowerCase() === username
   );

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { readStore, verifyPassword } from "@/lib/studio-store";
+import { readStoreAsync, verifyPassword } from "@/lib/studio-store";
 import {
   VIEWER_COOKIE,
   createViewerToken,
@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const store = readStore();
+  const store = await readStoreAsync(true);
   const found = store.viewers.find((v) => v.email.toLowerCase() === email);
   if (!found || !verifyPassword(password, found.passwordHash)) {
     return NextResponse.json(

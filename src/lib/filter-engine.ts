@@ -6,7 +6,7 @@ import {
   getModuleConfig,
 } from "@/data/catalog";
 import { fetchTmdbCatalog, isTmdbConfigured } from "@/lib/tmdb";
-import { readStore } from "@/lib/studio-store";
+import { readStoreAsync } from "@/lib/studio-store";
 import {
   CatalogApiResponse,
   CatalogItem,
@@ -16,8 +16,8 @@ import {
   ProviderSlug,
 } from "@/types/catalog";
 
-function applyStudioStore(baseItems: CatalogItem[]): CatalogItem[] {
-  const store = readStore();
+async function applyStudioStore(baseItems: CatalogItem[]): Promise<CatalogItem[]> {
+  const store = await readStoreAsync();
   const deleted = new Set(store.deletedIds);
   const combined = [...store.customItems, ...baseItems].filter(
     (item) => !deleted.has(item.id)
@@ -55,12 +55,12 @@ export async function getAllCatalogItems(): Promise<{
 }> {
   const tmdbConfigured = isTmdbConfigured();
   if (!tmdbConfigured) {
-    return { items: applyStudioStore(LOCAL_CATALOG), tmdbActive: false };
+    return { items: await applyStudioStore(LOCAL_CATALOG), tmdbActive: false };
   }
 
   const tmdbItems = await fetchTmdbCatalog();
   if (tmdbItems.length === 0) {
-    return { items: applyStudioStore(LOCAL_CATALOG), tmdbActive: false };
+    return { items: await applyStudioStore(LOCAL_CATALOG), tmdbActive: false };
   }
 
   // Keep Uzbek movies, Uz Video, and Concerts from LOCAL_CATALOG + live TMDB international catalog
@@ -72,7 +72,7 @@ export async function getAllCatalogItems(): Promise<{
   );
 
   return {
-    items: applyStudioStore([...tmdbItems, ...localUzbekAndConcerts]),
+    items: await applyStudioStore([...tmdbItems, ...localUzbekAndConcerts]),
     tmdbActive: true,
   };
 }
