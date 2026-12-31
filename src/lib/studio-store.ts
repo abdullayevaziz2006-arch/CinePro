@@ -12,9 +12,27 @@ import {
   StudioUser,
 } from "@/types/admin";
 
+export interface ViewerUser {
+  id: string;
+  fullName: string;
+  email: string;
+  passwordHash: string;
+  plan: "free" | "premium";
+  createdAt: string;
+}
+
+export interface SafeViewerUser {
+  id: string;
+  fullName: string;
+  email: string;
+  plan: "free" | "premium";
+  createdAt: string;
+}
+
 interface StudioStoreData {
   roles: StudioRole[];
   users: StudioUser[];
+  viewers: ViewerUser[];
   customItems: CatalogItem[];
   overrides: Record<string, ItemMediaOverride>;
   deletedIds: string[];
@@ -126,6 +144,7 @@ function createInitialStore(): StudioStoreData {
   return {
     roles,
     users,
+    viewers: [],
     customItems: [...REAL_FULL_MOVIES],
     overrides: {},
     deletedIds: [],
@@ -141,6 +160,7 @@ export function readStore(): StudioStoreData {
       const loaded: StudioStoreData = {
         roles: parsed.roles?.length ? parsed.roles : fallback.roles,
         users: parsed.users?.length ? parsed.users : fallback.users,
+        viewers: parsed.viewers ?? [],
         customItems: parsed.customItems ?? fallback.customItems,
         overrides: parsed.overrides ?? {},
         deletedIds: parsed.deletedIds ?? [],
