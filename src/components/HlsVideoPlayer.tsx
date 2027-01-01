@@ -15,7 +15,10 @@ export function HlsVideoPlayer({ item }: { item: CatalogItem }) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
 
-  // Detect if Montajor/Admin uploaded a real studio video file OR it is one of our real full-length movies
+  // Detect if this is an official full YouTube film (UzbekkinoHD) OR uploaded/real MP4/HLS movie
+  const isOfficialYoutubeFilm =
+    item.id.startsWith("uzkino-") ||
+    (!item.hlsUrl && Boolean(item.youtubeTrailerKey));
   const isUploadedVideo = item.hlsUrl.startsWith("/uploads/");
   const isRealFullMovie =
     isUploadedVideo ||
@@ -27,7 +30,9 @@ export function HlsVideoPlayer({ item }: { item: CatalogItem }) {
     /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(item.hlsUrl) || isUploadedVideo;
 
   const [mode, setMode] = useState<"hls" | "trailer">(
-    !isRealFullMovie && item.youtubeTrailerKey ? "trailer" : "hls"
+    isOfficialYoutubeFilm || (!isRealFullMovie && item.youtubeTrailerKey)
+      ? "trailer"
+      : "hls"
   );
   const [levels, setLevels] = useState<LevelOption[]>([
     { index: -1, label: "Auto" },
@@ -161,26 +166,30 @@ export function HlsVideoPlayer({ item }: { item: CatalogItem }) {
               }`}
             >
               <Youtube className="h-3.5 w-3.5" />
-              Rasmiy Treyler
+              {isOfficialYoutubeFilm
+                ? "To‘liq Film (Uzbekkino • YouTube HD)"
+                : "Rasmiy Treyler"}
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={() => setMode("hls")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
-              mode === "hls"
-                ? "bg-yellow-400 text-black"
-                : "bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
-            }`}
-          >
-            <Film className="h-3.5 w-3.5" />
-            {isUploadedVideo
-              ? "To‘liq Video (Studio)"
-              : isRealFullMovie
-              ? "To‘liq Film (HD / 4K)"
-              : "HLS Pleyer Testi (Demo)"}
-          </button>
+          {!isOfficialYoutubeFilm && (
+            <button
+              type="button"
+              onClick={() => setMode("hls")}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                mode === "hls"
+                  ? "bg-yellow-400 text-black"
+                  : "bg-zinc-900 text-zinc-300 hover:bg-zinc-800"
+              }`}
+            >
+              <Film className="h-3.5 w-3.5" />
+              {isUploadedVideo
+                ? "To‘liq Video (Studio)"
+                : isRealFullMovie
+                ? "To‘liq Film (HD / 4K)"
+                : "HLS Pleyer Testi (Demo)"}
+            </button>
+          )}
         </div>
 
         {mode === "hls" && (

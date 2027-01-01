@@ -4,6 +4,7 @@ import {
   ModuleConfig,
   ProviderSlug,
 } from "@/types/catalog";
+import { UZBEKKINO_OFFICIAL_FILMS } from "@/data/uzbekkino-films";
 
 export const MODULES: ModuleConfig[] = [
   {
@@ -116,6 +117,9 @@ const MP4_BBB =
   "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4";
 
 export const LOCAL_CATALOG: CatalogItem[] = [
+  // ==================== OFFICIAL UZBEKKINO (@UzbekkinoHD) FULL FILMS ====================
+  ...UZBEKKINO_OFFICIAL_FILMS,
+
   // ==================== FILMLAR (moduleId: 3) ====================
   {
     id: "mov-dune-2",
@@ -258,40 +262,6 @@ export const LOCAL_CATALOG: CatalogItem[] = [
     fallbackMp4Url: MP4_BBB,
     accentColor: "#eab308",
     popularity: 91,
-  },
-  {
-    id: "mov-baron",
-    source: "local",
-    module: "movies",
-    moduleId: 3,
-    contentType: "movie",
-    title: "Baron",
-    originalTitle: "Baron",
-    tagline: "Adolat va xiyonat o‘rtasidagi kurash",
-    description:
-      "Xalqaro jinoyatchilik tarmog‘iga qarshi kurashayotgan maxsus xizmat xodimlari va taqdir taqozosi bilan xavfli o‘yinga aralashib qolgan qahramon haqidagi keskin drama.",
-    year: 2016,
-    country: "O'zbekiston",
-    genres: ["action", "crime", "thriller"],
-    genreNames: ["Jangari", "Kriminal", "Triller"],
-    ratingImdb: 7.8,
-    ratingKp: 7.5,
-    ageRating: "16+",
-    quality: "Full HD",
-    durationMinutes: 132,
-    provider: "rizanova",
-    isFree: true,
-    isUzbek: true,
-    downloadable: true,
-    languages: ["O'zbekcha", "Русский"],
-    cast: ["Ulug‘bek Qodirov", "Javohir Zokirov", "Farhod Mahmudov"],
-    director: "Rustam Sa’diyev",
-    posterUrl: "/api/poster/mov-baron",
-    backdropUrl: "/api/poster/mov-baron?variant=backdrop",
-    hlsUrl: STREAM_TEARS_OF_STEEL,
-    fallbackMp4Url: MP4_TEARS,
-    accentColor: "#dc2626",
-    popularity: 89,
   },
   {
     id: "mov-ilhaq",
